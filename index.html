@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>Sistema CETAC 12 Avanzado</title>
+
+<style>
+body {
+    margin:0;
+    font-family:Arial;
+    background:#e0f2fe;
+}
+
+#login {
+    text-align:center;
+    margin-top:100px;
+}
+
+input {
+    padding:10px;
+    margin:8px;
+    border-radius:8px;
+    border:1px solid #d6d6f5;
+}
+
+button {
+    padding:10px 15px;
+    background:#a3bffa;
+    color:#2d2d2d;
+    border:none;
+    border-radius:8px;
+    cursor:pointer;
+}
+
+button:hover {
+    background:#c7d2fe;
+}
+
+.sidebar {
+    width:220px;
+    height:100vh;
+    background:#f8fafc;
+    position:fixed;
+    color:#2d2d2d;
+}
+
+.sidebar button {
+    width:100%;
+    background:none;
+    padding:12px;
+}
+
+.main {
+    margin-left:220px;
+    padding:20px;
+}
+
+.card {
+    background:white;
+    padding:20px;
+    margin:10px 0;
+    border-radius:12px;
+}
+
+table {
+    width:100%;
+    border-collapse:collapse;
+}
+
+td,th {
+    border:1px solid #e0e7ff;
+    padding:8px;
+}
+
+th {
+    background:#c7d2fe;
+}
+
+.seccion {display:none;}
+.activa {display:block;}
+</style>
+</head>
+
+<body>
+
+<div id="login">
+    <h2>Sistema CETAC 12 de fernanda</h2>
+    <input id="usuario" placeholder="Usuario"><br>
+    <input id="password" type="password" placeholder="Contraseña"><br>
+    <button onclick="entrar()">Ingresar</button>
+</div>
+
+<div id="app" style="display:none;">
+
+<div class="sidebar">
+    <h2>CETAC 12</h2>
+    <button onclick="mostrar('dashboard')">Inicio</button>
+    <button onclick="mostrar('registro')">Registrar</button>
+    <button onclick="mostrar('lista')">Alumnos</button>
+    <button onclick="mostrar('calificaciones')">Calificaciones</button>
+</div>
+
+<div class="main">
+
+<div id="dashboard" class="seccion activa">
+    <div class="card">
+        <h2>Panel Principal de fernanda</h2>
+    </div>
+</div>
+
+<div id="registro" class="seccion">
+    <div class="card">
+        <input id="nombre" placeholder="Nombre">
+        <input id="grupo" placeholder="Grupo">
+        <button onclick="registrar()">Guardar</button>
+    </div>
+</div>
+
+<div id="lista" class="seccion">
+    <div class="card">
+        <table id="tablaAlumnos"></table>
+    </div>
+</div>
+
+<div id="calificaciones" class="seccion">
+    <div class="card">
+        <input id="alumnoCal" placeholder="Nombre">
+        <input id="calificacion" placeholder="Calificación">
+        <button onclick="guardarCalificacion()">Guardar</button>
+    </div>
+
+    <div class="card">
+        <table id="tablaCalificaciones"></table>
+    </div>
+</div>
+
+</div>
+</div>
+
+<script>
+
+function entrar(){
+    let u=document.getElementById("usuario").value;
+    let p=document.getElementById("password").value;
+
+    if(u==="admin" && p==="1234"){
+        login.style.display="none";
+        app.style.display="block";
+        cargarAlumnos();
+        cargarCalificaciones();
+    } else alert("Error");
+}
+
+function mostrar(sec){
+    document.querySelectorAll(".seccion").forEach(s=>s.classList.remove("activa"));
+    document.getElementById(sec).classList.add("activa");
+}
+
+function registrar(){
+    let nombre=document.getElementById("nombre").value;
+    let grupo=document.getElementById("grupo").value;
+
+    let alumnos=JSON.parse(localStorage.getItem("alumnos"))||[];
+    alumnos.push({nombre,grupo});
+    localStorage.setItem("alumnos",JSON.stringify(alumnos));
+
+    cargarAlumnos();
+}
+
+function cargarAlumnos(){
+    let tabla=document.getElementById("tablaAlumnos");
+    let alumnos=JSON.parse(localStorage.getItem("alumnos"))||[];
+
+    tabla.innerHTML="<tr><th>Nombre</th><th>Grupo</th><th>Acciones</th></tr>";
+
+    alumnos.forEach((a,i)=>{
+        tabla.innerHTML+=`
+        <tr>
+        <td>${a.nombre}</td>
+        <td>${a.grupo}</td>
+        <td>
+        <button onclick="editar(${i})">Editar</button>
+        <button onclick="eliminar(${i})">Eliminar</button>
+        </td>
+        </tr>`;
+    });
+}
+
+function editar(i){
+    let alumnos=JSON.parse(localStorage.getItem("alumnos"));
+    let n=prompt("Nuevo nombre:", alumnos[i].nombre);
+    let g=prompt("Nuevo grupo:", alumnos[i].grupo);
+
+    if(n && g){
+        alumnos[i]={nombre:n,grupo:g};
+        localStorage.setItem("alumnos",JSON.stringify(alumnos));
+        cargarAlumnos();
+    }
+}
+
+function eliminar(i){
+    let alumnos=JSON.parse(localStorage.getItem("alumnos"));
+    alumnos.splice(i,1);
+    localStorage.setItem("alumnos",JSON.stringify(alumnos));
+    cargarAlumnos();
+}
+
+function guardarCalificacion(){
+    let nombre=document.getElementById("alumnoCal").value;
+    let cal=parseFloat(document.getElementById("calificacion").value);
+
+    let datos=JSON.parse(localStorage.getItem("calificaciones"))||[];
+    datos.push({nombre,cal});
+    localStorage.setItem("calificaciones",JSON.stringify(datos));
+
+    cargarCalificaciones();
+}
+
+function cargarCalificaciones(){
+    let tabla=document.getElementById("tablaCalificaciones");
+    let datos=JSON.parse(localStorage.getItem("calificaciones"))||[];
+
+    tabla.innerHTML="<tr><th>Nombre</th><th>Calificación</th><th>Acción</th></tr>";
+
+    let suma=0;
+
+    datos.forEach((c,i)=>{
+        suma+=c.cal;
+        tabla.innerHTML+=`
+        <tr>
+        <td>${c.nombre}</td>
+        <td>${c.cal}</td>
+        <td><button onclick="eliminarCal(${i})">Eliminar</button></td>
+        </tr>`;
+    });
+
+    let promedio=datos.length? (suma/datos.length).toFixed(2):0;
+
+    tabla.innerHTML+=`
+    <tr>
+    <td><b>PROMEDIO</b></td>
+    <td colspan="2">${promedio}</td>
+    </tr>`;
+}
+
+function eliminarCal(i){
+    let datos=JSON.parse(localStorage.getItem("calificaciones"));
+    datos.splice(i,1);
+    localStorage.setItem("calificaciones",JSON.stringify(datos));
+    cargarCalificaciones();
+}
+
+</script>
+
+</body>
+</html>
